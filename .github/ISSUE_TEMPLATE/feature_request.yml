@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an improvement and describe who it will help.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [roadmap](https://github.com/Sahil-Kadam88/private-agent/blob/main/ROADMAP.md) and existing issues. Use fictional examples without personal information.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What task is difficult today?
+      description: Describe the user and a specific situation.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should PrivateAgent do?
+      description: Describe the expected result and how someone could test it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried?
+  - type: textarea
+    id: safeguards
+    attributes:
+      label: Permissions, data and user control
+      description: Would this need extra permissions or send data off the device? How could the user stop or undo an action?
