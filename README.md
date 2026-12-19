@@ -1,134 +1,104 @@
-<div align="center">
+# PrivateAgent
 
-# 🧞 PrivateAgent
+Automate Android tasks with a model you choose. In **Genie** mode, PrivateAgent reads the visible interface through Android Accessibility and can tap, type, scroll or open an app. In **Chat** mode, you can talk to the model without running a task.
 
-**A fully private, on-device autonomous agent for Android**
+**Core Maintainer** · [Sahil Dashrath Kadam](https://github.com/Sahil-Kadam88) · [Apache 2.0](LICENSE) · [Contribute](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
-PrivateAgent turns any OpenAI-compatible LLM into an autonomous Android UI
-automation agent. It observes the screen through Android's Accessibility
-Service, reasons about what it sees with an LLM of your choice, and acts —
-tapping, typing, and swiping — until your goal is accomplished.
+> [!IMPORTANT]
+> Use a test device or emulator for your first run. A remote model can receive visible screen text and your goal. Keys and bot tokens are stored without app-level encryption. Leave Telegram disabled until you configure trusted chat IDs. Review the [security guide](SECURITY.md) before granting access.
 
-*Your keys. Your data. Your device. Nothing leaves your phone except LLM calls
-you configure yourself.*
+## Getting started
 
-</div>
+### Run from source
 
----
+The [v1.1.0 release](https://github.com/Sahil-Kadam88/private-agent/releases/tag/v1.1.0) used Flutter 3.47.5, JDK 17, Android SDK 36 and NDK 28.2.13676358. The app requires Android 8.0 (API 26) or newer. Screenshots require API 30 or newer.
 
-## ✨ Features
+```bash
+git clone https://github.com/Sahil-Kadam88/private-agent.git
+cd private-agent
+flutter doctor -v
+flutter pub get --enforce-lockfile
+flutter devices
+flutter run
+```
+
+Connect one Android device or start an emulator before running the app. If multiple devices appear, use `flutter run -d DEVICE_ID` with the ID from `flutter devices`.
+
+### Try a first task
+
+1. In onboarding or **Settings → AI Provider**, choose a provider and model. Check the base URL, enter a key if required and tap **Save changes**.
+2. Try **Chat** with a short question to check the model connection.
+3. For automation, enable **PrivateAgent Screen Control** in Android Accessibility settings. Close apps that display personal data.
+4. Select **Genie** and enter *Open Calculator*. Watch the run and check that Calculator opens. Cancel if the agent takes an unexpected action.
+5. Turn off the accessibility service when you finish testing.
+
+### Connect a local model over USB
+
+If Ollama runs on your development computer, start the server with a model you have installed. With a USB debugging connection to your own test device, run `adb reverse tcp:11434 tcp:11434`. Select **Ollama**, set the base URL to `http://127.0.0.1:11434/v1` and enter the installed model name. Remove the mapping after use with `adb reverse --remove tcp:11434`.
+
+Without port forwarding, the phone's loopback address points to the phone itself. A local model keeps model requests on your own hardware. Telegram, speech services and apps you open may still use the network.
+
+## Features
 
 | Capability | Description |
 |---|---|
-| 🤖 **Autonomous task execution** | Observe → reason → act → verify → recover feedback loop: dumps the visible UI, asks the LLM for one JSON action, executes it, and repeats until the goal is done (step caps and repeat-action detection included). |
-| 🧠 **Skill memory (macro replay)** | Successful action sequences are stored locally per goal. Repeated tasks replay as macros — zero LLM tokens spent. Match = exact normalized goal, else Jaccard ≥ 0.75 token overlap; failed replays are forgotten. |
-| 🔌 **Any OpenAI-compatible LLM** | Works with DeepSeek, OpenRouter, NVIDIA NIM, Gemini, OpenAI, Ollama (fully local/offline), or any custom base URL. |
-| ♿ **Screen automation** | Native Android accessibility service for screen dumps, taps, text input, swipes, scroll, back/home/recents and API 30+ screenshots. |
-| 📱 **Telegram remote control** | Drive your phone from anywhere via a Telegram bot — send goals, get status updates and screenshots back. First sender becomes the owner; optional chat allowlist. |
-| 🎙️ **Voice interface** | Speech-to-text input on the home bar and overlay, text-to-speech replies on task completion. |
-| 🪟 **Overlay assistant** | Floating black bubble over any app; expand into a glass panel to launch/pause/cancel tasks without leaving what you're doing. |
-| 🔁 **Recovery engine** | Detects stuck states (3 identical actions or 3 identical screen dumps) and autonomously recovers: scroll → wait → back. |
-| ⚙️ **System integration** | App launching (fuzzy package/name matching), local notifications on completion, sharing task logs, contacts/microphone/notification permissions during onboarding. |
-| 🔐 **Private by design** | All state (settings, skills, history) stays on-device via `SharedPreferences`. No telemetry, no analytics, no crash reporting — ever. |
-| 🎨 **60-30-10 design system** | Minimal white/black/red visual hierarchy: 60% white surfaces, 30% black navigation & typography, 10% red accent for CTAs and active states. Light **and** dark themes. |
+| **Genie and Chat** | Choose Genie for supervised device actions or Chat for a conversation with the model. |
+| **Skill memory** | Replay a saved task locally when its goal matches. If a replay fails, the app removes the stale skill and can ask the model to plan again. |
+| **Model selection** | Use a provider preset or configure an OpenAI-compatible chat completions endpoint, including a local Ollama server. |
+| **Screen automation** | Native Android accessibility service for screen dumps, taps, text input, swipes, scroll, back/home/recents and API 30+ screenshots. |
+| **Optional Telegram control** | Receive tasks and send results or screenshots to permitted chats. Configure an allowlist before enabling the bot. |
+| **Voice interface** | Speech-to-text input on the home bar and overlay, text-to-speech replies on task completion. |
+| **Overlay assistant** | Launch, pause or cancel tasks from a floating panel over another app. |
+| **Recovery** | Detect repeated actions or unchanged screens and try scrolling, waiting or going back. |
+| **System integration** | App launching (fuzzy package/name matching), local notifications on completion, sharing task logs, contacts/microphone/notification permissions during onboarding. |
+| **Local storage** | Settings, task history and replayable skills use Android preferences. See [Security](SECURITY.md) for storage and sharing risks. |
+| **Light and dark themes** | The app uses a white, black and red palette with shared color and spacing tokens. |
 
----
+## How a task runs
 
-## 🎨 Design system (60-30-10)
-
-The UI follows a strict color rule, centralized in `lib/theme/app_colors.dart`
-and applied through `lib/theme/app_theme.dart` — no hardcoded colors in screens:
-
-| Share | Role | Values | Where |
-|---|---|---|---|
-| **60%** | Primary backgrounds | `#FFFFFF`, `#F4F4F4`, `#EDEDED` | Scaffold, cards, inputs, dialogs, drawer |
-| **30%** | Secondary surfaces & type | `#000000`, `#111111`, `#1A1A1A` | App bar, typography, user chat bubbles, active-task bar, overlay bubble/panel |
-| **10%** | Accent | `#E21B23` (pressed `#B51218`, tint `#FDE7E8`) | CTAs, send button, selected chips/segments, switches, sliders, progress, step chips, active mic |
-
-Semantic statuses: success `#1B8A3A` · warning `#D98C00` · error `#D71920`.
-Borders `#D9D9D9` · muted text `#6B6B6B`. Dark theme maps the primary
-background to `#111111` and keeps the same red accent.
-
-The launcher icon is a **simple solid black circle** (adaptive vector icon on
-white, plus density fallbacks) — regenerate everything with
-`tool/generate_black_circle_icons.ps1`.
-
----
-
-## 🧠 How it works
-
-```
-        ┌─────────────────────────────────────────────┐
-        │              TaskExecutor                   │
-        │                                             │
-        │  1. Verify accessibility service            │
-        │  2. Try skill-memory replay (no LLM)        │
-        │  3. Loop:                                   │
-        │     dump screen ──► LLM decides one JSON    │
-        │     action ──► execute ──► repeat           │
-        │     (+ step caps, repeat detection,         │
-        │      RecoveryEngine for stuck states)       │
-        │  4. Finalize: history + skills + TTS +      │
-        │     notification + Telegram result          │
-        └─────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    A["Check accessibility access"] --> B{"Matching skill?"}
+    B -->|Yes| C["Replay saved steps"]
+    C -->|Success| H["Record task result"]
+    C -->|Failed| D["Read visible UI"]
+    B -->|No| D
+    D --> E["Request one model action"]
+    E -->|Done| H
+    E -->|Action| F["Act and check repetition"]
+    F -->|Continue| D
+    F -->|Step limit| H
 ```
 
-**Observe** — the Kotlin `AgentAccessibilityService` flattens the visible UI
-hierarchy (only interactive or labelled nodes) into a compact,
-token-friendly format:
+- **Observe.** The Android service skips PrivateAgent's own window and returns labelled or interactive nodes. A node includes its label, class, coordinates and interaction flags.
+- **Plan.** `AiService` sends the goal, UI description and recent steps to `/chat/completions` with a 60-second timeout. Three consecutive parsing failures stop the task.
+- **Act.** `TaskExecutor` uses the Android method channel to execute the selected action. The default step limit is 15. If the same action repeats three times or the screen stays unchanged, recovery cycles through scrolling, waiting and going back.
+- **Remember.** With skills enabled, successful sequences can be stored for reuse. The matcher checks the normalized goal first, then looks for a token Jaccard similarity of at least 0.75. A successful replay skips the model call.
 
-```
-#<index> "<label>" [<widget class>] @(<centerX>,<centerY>) <flags>
-```
-
-The dump excludes PrivateAgent's own window so the agent never sees itself
-(it detects its own UI only when deliberately told to).
-
-**Reason** — `AiService` posts the dump + a system prompt + recent steps to
-`/chat/completions` (60 s timeout) and parses **one** JSON action:
+A model reply can select a labelled control like this.
 
 ```json
-{ "action": "click_text", "params": { "text": "Search" }, "reasoning": "...", "is_complete": false }
+{"action":"click_text","params":{"text":"Search"},"reasoning":"Open the search field","is_complete":false}
 ```
 
-Actions: `click_text`, `click_at`, `type_text`, `press_enter`, `scroll`,
-`swipe`, `press_back`, `press_home`, `open_app`, `done`. Tolerant parsing
-accepts JSON embedded in markdown fences with surrounding prose; 3 parse
-failures in a row abort the run.
+See [TaskStep](lib/models/task_step.dart) for the action names and [TaskExecutor](lib/services/task_executor.dart) for execution and cancellation.
 
-**Act** — the action is executed through the `com.privateagent/accessibility`
-MethodChannel (gesture dispatch, `ACTION_SET_TEXT`, global actions). Steps are
-capped (`maxSteps`, default 15), and a 300 ms delay between steps keeps the
-loop observable.
+### Optional Telegram control
 
-**Verify / Recover** — before each step the `RecoveryEngine` checks for
-repetition: the same action 3× in a row, or an identical screen dump 3× in a
-row → it rotates through *scroll down → wait 2 s → press back*. Pause / resume
-/ cancel are supported everywhere (home task bar, Telegram `/cancel`,
-overlay).
+Set **Allowed chat IDs** before turning on **Enable Telegram control**. If the list and saved owner are both empty, the first chat to contact the bot becomes the owner. When a Telegram task finishes, the app sends the result and attempts to send a screenshot to the originating chat. Keep this integration off if you do not need remote access.
 
-**Remember** — on `done`, the executed step sequence is stored as a skill.
-Next time a goal matches (exact normalized match or Jaccard ≥ 0.75), the macro
-replays directly — dump → resolve → tap — with **no LLM calls**. Failed
-replays delete the skill.
+| Command | Result |
+| --- | --- |
+| `/status` | Show task and accessibility state |
+| `/screenshot` | Send a screenshot on supported devices |
+| `/cancel` or `/stop` | Request cancellation of the current task |
+| A text goal | Start a task if the executor is free |
 
-**Telegram** — long-polls `getUpdates` (25 s) and maps commands:
+### Overlay
 
-| Command | Action |
-|---|---|
-| `/status` | Current task state + accessibility service status |
-| `/screenshot` | Capture and send the current screen |
-| `/cancel`, `/stop` | Cancel the running task |
-| *(any text)* | Executed as an agent task (busy-guarded) |
+A separate Flutter entry point, `overlayMain()`, displays the floating controls. It receives task state and recent messages over `shareData` and sends start, pause, resume and cancel commands back to the main app.
 
-**Overlay** — a separate Flutter engine (`overlayMain()`, `vm:entry-point`)
-talks to the main app over `shareData` JSON:
-`{type:'state', goal, state, step, maxSteps, messages}` downstream, and
-`{type:'command', command: start|pause|resume|cancel}` upstream.
-
----
-
-## 🧰 Tech stack
+## Tech stack
 
 ### Application layer
 
@@ -175,7 +145,7 @@ Kotlin (`MainActivity.kt` → `AgentAccessibilityService.instance`):
 | `clickAt` / `swipe` / `scroll` | Gesture dispatch (native scroll action first, gesture fallback) |
 | `typeText` / `pressKey` | `ACTION_SET_TEXT`, global actions (back/home/recents/lock/…) |
 | `takeScreenshot` | PNG → base64 (API 30+) |
-| `openAccessibilitySettings` / `openAppInfoSettings` | Settings intents (Android 13 restricted-settings workaround) |
+| `openAccessibilitySettings` / `openAppInfoSettings` | Open the Android settings or app information screen |
 
 ### AI providers
 
@@ -186,16 +156,12 @@ Kotlin (`MainActivity.kt` → `AgentAccessibilityService.instance`):
 | OpenRouter | `https://openrouter.ai/api/v1` |
 | NVIDIA NIM | `https://integrate.api.nvidia.com/v1` |
 | Gemini (OpenAI-compat) | `https://generativelanguage.googleapis.com/v1beta/openai` |
-| **Ollama (offline)** | `http://localhost:11434/v1` (cleartext allowed) |
+| **Ollama (local)** | `http://127.0.0.1:11434/v1` (cleartext allowed) |
 | Custom | any OpenAI-compatible `/chat/completions` endpoint |
 
-Settings: API key, model, temperature, max tokens, system-prompt toggle —
-saved explicitly via **Save changes** in Settings (unsaved-edit guard is
-regression-tested).
+Use **Save changes** after editing the base URL, API key or model. The settings tests cover preservation of a custom Ollama model.
 
----
-
-## 🏗️ Architecture
+## Architecture
 
 ```
 lib/
@@ -228,61 +194,45 @@ android/app/src/main/kotlin/com/privateagent/private_agent/
 └── AgentAccessibilityService.kt # Dump, gestures, screenshots
 ```
 
-**Persistence keys** (all `SharedPreferences`): `ai_*` (provider, base URL,
+**Persistence keys** stored in `SharedPreferences` include `ai_*` (provider, base URL,
 key, model, sampling), `agent_*` (max steps, delay, skills on/off),
 `telegram_*` (enable, token, chats, owner, offset), `ui_app_mode`,
 `ui_theme_mode`, `onboarding_complete`, `voice_feedback`,
 `task_history_v1` (≤ 50 JSON entries), `skill_memory_v1` (≤ 100 skills).
 
----
+## Design system (60-30-10)
 
-## 🚀 Getting started
+The shared palette lives in `lib/theme/app_colors.dart` and the theme in `lib/theme/app_theme.dart`.
 
-### Prerequisites
+| Share | Role | Values | Where |
+|---|---|---|---|
+| **60%** | Primary backgrounds | `#FFFFFF`, `#F4F4F4`, `#EDEDED` | Scaffold, cards, inputs, dialogs, drawer |
+| **30%** | Secondary surfaces & type | `#000000`, `#111111`, `#1A1A1A` | App bar, typography, user chat bubbles, active-task bar, overlay bubble/panel |
+| **10%** | Accent | `#E21B23` (pressed `#B51218`, tint `#FDE7E8`) | CTAs, send button, selected chips/segments, switches, sliders, progress, step chips, active mic |
 
-- Flutter SDK (Dart `>= 3.12.2`) — built with Flutter 3.47.5
-- Android SDK (compileSdk 36, minSdk 26 / Android 8.0+)
-- NDK 28.2.13676358 (`sdkmanager "ndk;28.2.13676358"`)
-- An API key for an OpenAI-compatible provider — **or** a local
-  [Ollama](https://ollama.com) server for a 100% offline setup
+Status colors include success `#1B8A3A` · warning `#D98C00` · error `#D71920`.
+Borders use `#D9D9D9` and muted text uses `#6B6B6B`. Dark theme maps the primary
+background to `#111111` and keeps the same red accent.
 
-### Install & run
+The launcher icon is a **simple solid black circle** (adaptive vector icon on
+white, plus density fallbacks) — regenerate everything with
+`tool/generate_black_circle_icons.ps1`.
 
-```bash
-git clone <this-repo>
-cd PrivateAgent
-flutter pub get
-flutter run        # on a connected device / emulator
-```
-
-### Setup
-
-1. Launch the app and complete onboarding.
-2. In **Settings**, pick a provider (DeepSeek, OpenRouter, NVIDIA NIM, Ollama,
-   or custom) and enter your API key — then **Save changes**.
-3. Enable the **PrivateAgent Accessibility Service** in Android settings when
-   prompted — required for screen automation.
-4. (Optional) Configure the **Telegram bot** token for remote control.
-5. Give it a goal — e.g. *"Open WhatsApp and send 'hi' to Mom"* — and watch it
-   work.
-
----
-
-## 📦 Building the APK
+## Building the APK
 
 ```bash
 # Universal release APK (all ABIs) — R8 minified + resource-shrunk
 flutter build apk --release
 # → build/app/outputs/flutter-apk/app-release.apk
 
-# Per-ABI APKs (recommended for distribution)
+# Separate APKs for each architecture
 flutter build apk --release --split-per-abi
-# → app-arm64-v8a-release.apk     (modern devices — ship this)
+# → app-arm64-v8a-release.apk     (64-bit ARM)
 # → app-armeabi-v7a-release.apk   (older 32-bit devices)
 # → app-x86_64-release.apk        (emulators)
 ```
 
-Measured sizes on this project:
+The [v1.1.0 build report](FINAL_REPORT.md) recorded these sizes.
 
 | APK | Size | vs universal |
 |---|---|---|
@@ -295,59 +245,42 @@ Measured sizes on this project:
 > default). Add your own signing config in `android/app/build.gradle.kts`
 > before store distribution.
 
-Prebuilt APKs for every release are attached to the repository's
-**Releases** page.
+## Development
 
----
-
-## 🛠️ Development
+[PrivateAgent CI](.github/workflows/ci.yml) checks tracked files for common credentials, analyzes the Dart code and runs the Flutter tests. To verify a release build without publishing it, select **Actions → PrivateAgent CI → Run workflow** on GitHub.
 
 ```bash
-flutter analyze    # Static analysis (0 errors; 8 documented pre-existing
-                   # warnings in task_executor.dart)
-flutter test       # Unit + widget tests (TaskStep parsing, skill matching,
-                   # settings persistence, onboarding gate, Ollama regression)
-flutter build apk --release
+flutter analyze --no-pub --no-fatal-warnings --no-fatal-infos
+flutter test --no-pub
 ```
 
-A mock LLM server for offline end-to-end development (scripts the
-"open YouTube / search lofi" scenario by reading PrivateAgent's own screen
-dumps):
+### Try the scripted provider
+
+The [mock server](tool/mock_llm.py) simulates a YouTube search for lofi music. It follows that script regardless of the goal. Use a disposable test account and synthetic data. It writes request content to `/tmp/mock_llm_requests.log` on the development computer.
 
 ```bash
-python tool/mock_llm.py        # serves http://127.0.0.1:8787
+# In one terminal on the development computer
+python3 tool/mock_llm.py
+
+# In a second terminal, with the Android test device connected
+adb reverse tcp:8787 tcp:8787
 ```
 
-Point the provider's Base URL at `http://127.0.0.1:8787/v1` in Settings.
+Choose **Custom**, set the base URL to `http://127.0.0.1:8787/v1` and enter `mock` as the model. Save the changes. After testing, stop the server, remove the port mapping with `adb reverse --remove tcp:8787` and clear the test log.
 
-Icon regeneration (PowerShell, no dependencies beyond .NET):
+## Privacy and control
 
-```powershell
-powershell -ExecutionPolicy Bypass -File tool\generate_black_circle_icons.ps1
-```
+- A hosted model can receive goals, screen text, recent actions and chat content. Choose an endpoint you trust.
+- Android preferences retain settings, up to 50 history entries and up to 100 skills. A saved task can include text you typed.
+- Speech processing depends on your Android speech service. Optional Telegram control can send screenshots and status messages.
+- Review shared logs for personal data. Cancel a task and disable the accessibility service if the app behaves unexpectedly.
 
----
+## Community
 
-## 🔒 Privacy
+[Report a bug or suggest a feature](https://github.com/Sahil-Kadam88/private-agent/issues/new/choose) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security reports](SECURITY.md)
 
-- LLM requests go **only** to the base URL you configure.
-- Skills, task history, and settings are stored locally (`SharedPreferences`).
-- Telegram traffic goes only to `api.telegram.org` when you enable the bot.
-- No analytics, no crash reporting, no tracking of any kind.
-- API keys and bot tokens are stored unencrypted on-device (SharedPreferences)
-  — treat the device as the trust boundary.
+[Sahil Dashrath Kadam](https://github.com/Sahil-Kadam88) is the **Core Maintainer** of this repository. See [Maintainers](MAINTAINERS.md) for contact information and [Governance](GOVERNANCE.md) for project decisions. The [commit history](https://github.com/Sahil-Kadam88/private-agent/commits/main/) credits contributors, including the earlier work in [AbuZar-Ansarii/PrivateAgent](https://github.com/AbuZar-Ansarii/PrivateAgent).
 
----
+## License
 
-## ⚠️ Disclaimer
-
-PrivateAgent controls your device's UI. Autonomy comes with risk — review what
-it's doing, start with simple goals, and never give it credentials you can't
-afford to expose. Intended for personal, lawful use on your own devices.
-
----
-
-## 📄 License
-
-All rights reserved. (Add a LICENSE file if you'd like to open-source this
-project.)
+PrivateAgent in this repository is licensed under the [Apache License, Version 2.0](LICENSE). Third-party components retain their respective licenses and notices.
