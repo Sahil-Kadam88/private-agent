@@ -279,7 +279,7 @@ Choose **Custom**, set the base URL to `http://127.0.0.1:8787/v1` and enter `moc
 
 [Report a bug or suggest a feature](https://github.com/Sahil-Kadam88/private-agent/issues/new/choose) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security reports](SECURITY.md)
 
-[Sahil Dashrath Kadam](https://github.com/Sahil-Kadam88) is the **Core Maintainer** of this repository. See [Maintainers](MAINTAINERS.md) for contact information and [Governance](GOVERNANCE.md) for project decisions. The [commit history](https://github.com/Sahil-Kadam88/private-agent/commits/main/) credits contributors, including the earlier work in [AbuZar-Ansarii/PrivateAgent](https://github.com/AbuZar-Ansarii/PrivateAgent).
+[Sahil Dashrath Kadam](https://github.com/Sahil-Kadam88) is the **Core Maintainer** of this repository. See [Maintainers](MAINTAINERS.md) for contact information and [Governance](GOVERNANCE.md) for project decisions. The [commit history](https://github.com/Sahil-Kadam88/private-agent/commits/main/) credits contributors, including work from the [earlier project](https://github.com/AbuZar-Ansarii/PrivateAgent).
 
 ## License
 
